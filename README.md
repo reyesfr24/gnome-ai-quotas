@@ -1,39 +1,78 @@
-# Cuotas de IA para GNOME
+![Cuotas de IA para GNOME. Vista simulada del panel con el 81 % disponible en Claude y el 46 % en Codex.](docs/portada.png)
 
-Consulta el porcentaje restante de Claude y Codex desde la barra superior. Pulsa el indicador y elige **5 horas** o **Semanal**. El anillo exterior corresponde al periodo seleccionado. El interior muestra el otro periodo.
+<p align="center">
+  <img alt="GNOME Shell 46" src="https://img.shields.io/badge/GNOME_Shell-46-8566C2?style=flat-square">
+  <img alt="Python 3.11 o posterior" src="https://img.shields.io/badge/Python-3.11%2B-447BB0?style=flat-square">
+  <a href="LICENSE"><img alt="GPL 3.0 o posterior" src="https://img.shields.io/badge/Licencia-GPL_3.0%2B-E68B65?style=flat-square"></a>
+</p>
 
-## Instalación
+<p align="center"><em>Vista simulada con datos de ejemplo.</em></p>
 
-Probado en Ubuntu 24.04 con GNOME Shell 46. Comprueba tu versión con `gnome-shell --version`. Solo se declara compatibilidad con GNOME 46. Necesitas `gnome-extensions` y Python 3.11 o posterior en `/usr/bin/python3`.
+**¿Cuánta cuota te queda antes del próximo reinicio?** Pulsa los porcentajes de la barra superior para comparar Claude y Codex. Selecciona **5 horas** o **Semanal** para decidir qué periodo se queda visible al cerrar el panel.
 
-Desde la carpeta del proyecto, ejecuta sin sudo:
+## Instalación rápida
+
+Probada en Ubuntu 24.04 con **GNOME Shell 46**. Comprueba tu versión con `gnome-shell --version`. Necesitas Git, `gnome-extensions` y Python 3.11 o posterior en `/usr/bin/python3`. La extensión solo declara compatibilidad con GNOME 46.
+
+**1. Descarga e instala** desde una terminal sin usar `sudo`.
 
 ```sh
+git clone https://github.com/reyesfr24/gnome-ai-quotas.git
+cd gnome-ai-quotas
 python3 build.py
 gnome-extensions install cuotas-ia@local.shell-extension.zip
 ```
 
-Si ya tienes el ZIP instalable, basta con el segundo comando. Para actualizar una instalación existente, añade `--force` después de `install`. Cierra la sesión del escritorio y vuelve a entrar. Activa la extensión:
+**2. Cierra la sesión del escritorio y vuelve a entrar.** Después activa la extensión.
 
 ```sh
 gnome-extensions enable cuotas-ia@local
-gnome-extensions info cuotas-ia@local
 ```
 
-Para quitarla, ejecuta `gnome-extensions uninstall cuotas-ia@local`.
+## Cómo leer el panel
 
-## Datos y privacidad
+| Indicador | Qué muestra |
+| --- | --- |
+| Anillo exterior y cifra central | Porcentaje disponible del periodo elegido en la barra. |
+| Anillo interior | Cuota restante del otro periodo. |
+| Reinicio en | Tiempo hasta que se renueve el límite, si la aplicación lo registra. |
+| Gráfico de 30 días | Tokens locales de Claude en coral y de Codex en blanco. |
 
-Cada minuto se vuelven a leer los archivos locales. El botón **Actualizar** repite esa lectura. Ningún dato se envía por red. El lector procesa archivos que pueden contener conversaciones y solo devuelve cifras y marcas de tiempo al panel.
+> [!TIP]
+> Un asterisco indica que la lectura tiene más de 30 minutos. Una raya indica que el dato falta o ha caducado. **Actualizar** vuelve a leer los archivos locales al instante.
+
+## Privacidad y mantenimiento
+
+La extensión funciona en local. Cada minuto procesa registros que pueden contener conversaciones y devuelve al panel solo cifras y marcas de tiempo. No envía datos por red ni pide claves de API.
+
+<details>
+<summary><strong>¿De dónde salen los datos y por qué puede faltar una cuota?</strong></summary>
 
 - Claude Desktop guarda porcentajes en `~/.config/Claude/plan-usage-history.json`. Este formato no incluye horas de reinicio.
 - Codex guarda límites y reinicios en `~/.codex/sessions/**/*.jsonl`.
-- El gráfico suma tokens registrados localmente durante 30 días en las sesiones de Codex y en `~/.claude/projects/**/*.jsonl`. Es una estimación parcial, no una factura ni el total de la cuenta.
+- El gráfico suma los tokens registrados en las sesiones locales de Codex y en `~/.claude/projects/**/*.jsonl`. Es una estimación parcial y puede diferir del total de la cuenta.
 
-Un asterisco indica datos de hace más de 30 minutos. Una raya indica que falta el dato o ha caducado. Las aplicaciones deben generar sus propios registros en el nuevo equipo. Otros formatos o rutas, incluidos algunos paquetes aislados, pueden impedir la lectura.
+En un equipo nuevo, abre las aplicaciones y úsalas para generar registros. Si cambia el formato o la ubicación de los archivos, la extensión puede dejar de leerlos.
 
-## Contribuciones
+</details>
 
-Para probar el lector con datos sintéticos ejecuta `python3 test_reader.py`. Al comunicar fallos, incluye la versión de GNOME y evita adjuntar registros personales.
+<details>
+<summary><strong>Actualizar o desinstalar</strong></summary>
+
+Para actualizar, ejecuta estos comandos desde el repositorio y vuelve a iniciar la sesión del escritorio.
+
+```sh
+git pull --ff-only
+python3 build.py
+gnome-extensions install --force cuotas-ia@local.shell-extension.zip
+```
+
+Para quitar la extensión, ejecuta `gnome-extensions uninstall cuotas-ia@local`.
+
+</details>
+
+## Contribuir
+
+Ejecuta `python3 test_reader.py` para probar el lector con datos sintéticos. Si [comunicas un fallo](https://github.com/reyesfr24/gnome-ai-quotas/issues), incluye la versión de GNOME y evita adjuntar registros personales.
 
 Proyecto independiente bajo [GPL-3.0-or-later](LICENSE).
