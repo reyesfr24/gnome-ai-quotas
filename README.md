@@ -1,4 +1,4 @@
-![Cuotas de IA para GNOME. Vista simulada del panel con el 81 % disponible en Claude y el 46 % en Codex.](docs/portada.png)
+![Cuotas de IA para GNOME. Vista simulada del panel con el 81 % consumido en Claude y el 46 % en Codex.](docs/portada.png)
 
 <p align="center">
   <img alt="GNOME Shell 46" src="https://img.shields.io/badge/GNOME_Shell-46-8566C2?style=flat-square">
@@ -8,7 +8,7 @@
 
 <p align="center"><em>Vista simulada con datos de ejemplo.</em></p>
 
-**¿Cuánta cuota te queda antes del próximo reinicio?** Pulsa los porcentajes de la barra superior para comparar Claude y Codex. Selecciona **5 horas** o **Semanal** para decidir qué periodo se queda visible al cerrar el panel.
+**¿Qué porcentaje de tu cuota has consumido?** Pulsa los porcentajes al principio del grupo de iconos de la derecha para comparar Claude y Codex. Selecciona **5 horas** o **Semanal** para decidir qué periodo se queda visible al cerrar el panel.
 
 ## Instalación rápida
 
@@ -33,10 +33,10 @@ gnome-extensions enable cuotas-ia@local
 
 | Indicador | Qué muestra |
 | --- | --- |
-| Anillo exterior y cifra central | Porcentaje disponible del periodo elegido en la barra. |
-| Anillo interior | Cuota restante del otro periodo. |
+| Anillo exterior y cifra central | Porcentaje consumido del periodo elegido en la barra. |
+| Anillo interior | Cuota consumida del otro periodo. |
 | Reinicio en | Tiempo hasta que se renueve el límite, si la aplicación lo registra. |
-| Gráfico de 30 días | Tokens locales de Claude en coral y de Codex en blanco. |
+| Gráfico de 30 días | Tokens locales de Claude en coral y de Codex en el color de texto del tema. |
 
 > [!TIP]
 > Un asterisco indica que la lectura tiene más de 30 minutos. Una raya indica que el dato falta o ha caducado. **Actualizar** vuelve a leer los archivos locales al instante.

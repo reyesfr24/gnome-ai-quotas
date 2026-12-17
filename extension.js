@@ -11,7 +11,7 @@ const center=Clutter.ActorAlign.CENTER;
 const box=(vertical=false,style='')=>new St.BoxLayout({vertical,style});
 const label=(text,style='')=>new St.Label({text,style,y_align:center});
 const add=(parent,...children)=>children.forEach(c=>parent.add_child(c));
-const muted='color:#c3c6d7;font-size:12px;';
+const muted='font-size:12px;';
 function button(text,action){
     const b=new St.Button({label:text,can_focus:true,style_class:'button',style:'padding:5px 10px;font-size:13px;'});
     b.connect('clicked',action);
@@ -21,17 +21,20 @@ function canvas(width,height,paint){
     const area=new St.DrawingArea({style:'width:'+width+'px;height:'+height+'px;',x_align:center,y_align:center});
     area.connect('repaint',a=>{
         const c=a.get_context(),[w,h]=a.get_surface_size();
-        try{c.scale(w/width,h/height);paint(c)}finally{c.$dispose()}
+        try{c.scale(w/width,h/height);paint(c,a.get_theme_node().get_foreground_color())}finally{c.$dispose()}
     });
     return area;
+}
+function themeInk(c,fg,alpha=1){
+    c.setSourceRGBA(fg.red/255,fg.green/255,fg.blue/255,alpha);
 }
 function ink(c,col,alpha=1){
     const n=parseInt(col.slice(1),16);
     c.setSourceRGBA((n>>16)/255,((n>>8)&255)/255,(n&255)/255,alpha);
 }
 function logo(j){
-    return canvas(20,20,c=>{
-        ink(c,colors[j][0]);
+    return canvas(20,20,(c,fg)=>{
+        if(j)themeInk(c,fg);else ink(c,colors[0][0]);
         c.translate(10,10);
         if(!j){
             c.setLineWidth(2.6);
@@ -60,10 +63,22 @@ export default class Quotas extends Extension{
         this.ind=new PanelMenu.Button(0.5,'Cuotas de IA');
         this.bar=box(false,'spacing:6px;');
         add(this.ind,this.bar);
-        this.body=box(true,'spacing:12px;padding:16px;background-color:#2d2e3e;border-radius:18px;color:#f5f5ff;');
+        this.body=box(true,'spacing:12px;padding:16px;');
         this.ind.menu.box.add_child(this.body);
         this.ind.menu.connect('open-state-changed',(_,open)=>{if(open){this.render();this.refresh()}});
         Main.panel.addToStatusArea(this.uuid,this.ind,0,'right');
+        // AppIndicators can insert icons ahead of us after login.
+        const right=Main.panel._rightBox;
+        const actor=this.ind.container;
+        this.watch=right.connect('child-added',()=>{
+            if(this.pending)return;
+            this.pending=GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE,()=>{
+                this.pending=0;
+                if(actor.get_parent()===right && right.get_first_child()!==actor)
+                    right.set_child_at_index(actor,0);
+                return GLib.SOURCE_REMOVE;
+            });
+        });
         this.render();this.refresh();
         this.timer=GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT,60,()=>{this.refresh();return GLib.SOURCE_CONTINUE});
     }
@@ -90,59 +105,63 @@ export default class Quotas extends Extension{
         };
         this.bar.destroy_all_children();this.body.destroy_all_children();
         const head=box(false,'spacing:7px;'),cards=box(false,'spacing:10px;');
-        const title=label('Cuota restante','font-weight:bold;font-size:17px;');title.x_expand=true;
+        const title=label('Cuota consumida','font-weight:bold;font-size:17px;');title.x_expand=true;
         add(head,title);
         for(const n of ['5','7']){
             const b=button(n==='5'?'5 horas':'Semanal',()=>{this.key=n;this.render()});
-            if(n===k)b.set_style(b.style+'background-color:#70618f;color:white;');
+            if(n===k)b.add_style_class_name('default');
             add(head,b);
         }
         add(this.body,head,cards);
         for(let j=0;j<2;j++){
             const main=val(j,k),a=this.data[j][k],age=a?Math.max(0,now-a[1]):0;
             add(this.bar,logo(j),label(pct(main)+(age>1800&&main!=null?'*':''),'font-weight:bold;'+(!j?'padding-right:7px;':'')));
-            const card=box(true,'width:224px;padding:13px;spacing:8px;border-radius:16px;background-color:'+(j?'#424555':'#51434b')+';');
+            const card=box(true,'width:224px;padding:13px;spacing:8px;border-radius:16px;');
+            card.add_style_class_name('message');
             const name=box(false,'spacing:6px;');name.x_align=center;
             add(name,logo(j),label(j?'Codex':'Claude','font-weight:bold;'));
             const dial=new St.Widget({layout_manager:new Clutter.BinLayout(),x_align:center});
-            add(dial,canvas(144,144,c=>{
+            add(dial,canvas(144,144,(c,fg)=>{
                 c.setLineCap(1);
                 keys.forEach((n,i)=>{
                     const r=i?47:61;
                     c.setLineWidth(i?6:11);
-                    ink(c,'#20202d',0.6);c.arc(72,72,r,0,Math.PI*2);c.stroke();
+                    themeInk(c,fg,0.12);c.arc(72,72,r,0,Math.PI*2);c.stroke();
                     const v=val(j,n);
-                    if(v>0){ink(c,colors[j][i]);c.arc(72,72,r,-Math.PI/2,Math.PI*(v/50-0.5));c.stroke()}
+                    if(v>0){if(j)themeInk(c,fg,i?0.58:1);else ink(c,colors[0][i]);c.arc(72,72,r,-Math.PI/2,Math.PI*(v/50-0.5));c.stroke()}
                 });
             }));
             const mid=label(pct(main),'font-size:24px;font-weight:bold;');mid.x_align=center;
             add(dial,mid);add(card,name,dial);
-            const cap=label('Disponible                  Reinicio en',muted);add(card,cap);
+            const cap=label('Consumido                  Reinicio en',muted);add(card,cap);
             keys.forEach((n,i)=>{
                 const row=box(false,'spacing:6px;'),r=this.data[j][n]?.[2];
                 const v=label(pct(val(j,n)),'font-weight:bold;font-size:13px;');v.x_expand=true;
-                add(row,label('━', 'color:'+colors[j][i]+';'),label(n==='5'?'5 horas':'Semana','width:56px;font-size:13px;'),v,label(r>now?duration(r-now):'—',muted));
+                add(row,label('━', j?'':'color:'+colors[0][i]+';'),label(n==='5'?'5 horas':'Semana','width:56px;font-size:13px;'),v,label(r>now?duration(r-now):'—',muted));
                 add(card,row);
             });
             add(card,label(a?'Lectura de hace '+duration(age):'Sin lectura disponible',muted));
             add(cards,card);
         }
         add(this.bar,label(k==='5'?'5 h':'7 d','font-size:12px;'));
-        const chart=box(true,'spacing:6px;background-color:#3c3e4e;border-radius:14px;padding:12px;');
+        const chart=box(true,'spacing:6px;border-radius:14px;padding:12px;');
         const [a,b]=this.hist,peak=Math.max(1,...a.map((v,i)=>v+b[i]));
-        add(chart,label('Tokens locales · últimos 30 días','font-weight:bold;'),canvas(476,64,c=>{
+        add(chart,label('Tokens locales · últimos 30 días','font-weight:bold;'),canvas(476,64,(c,fg)=>{
             [a.map((v,i)=>v+b[i]),a].forEach((arr,j)=>{
-                ink(c,colors[1-j][0],0.9);c.moveTo(0,64);
+                if(j)ink(c,colors[0][0],0.9);else themeInk(c,fg,0.9);c.moveTo(0,64);
                 arr.forEach((v,i)=>c.lineTo(i*476/29,63-60*v/peak));
                 c.lineTo(476,64);c.closePath();c.fill();
             });
         }),label('Hoy     Claude   '+total(a[29]||0)+'          Codex   '+total(b[29]||0),muted));
         const foot=box(false,'spacing:8px;');
-        const note=label(this.error?'Error de lectura local':'Restante · * lectura de más de 30 min · — sin dato',muted);note.x_expand=true;
+        const note=label(this.error?'Error de lectura local':'Consumo · * lectura de más de 30 min · — sin dato',muted);note.x_expand=true;
         add(foot,note,button('Actualizar',()=>this.refresh()));
         add(this.body,chart,foot);
     }
     disable(){
+        Main.panel._rightBox.disconnect(this.watch);
+        if(this.pending)GLib.Source.remove(this.pending);
+        this.pending=0;
         GLib.Source.remove(this.timer);
         this.proc?.force_exit();this.proc=null;
         this.ind.destroy();this.ind=null;

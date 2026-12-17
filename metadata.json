@@ -1,1 +1,1 @@
-{"uuid":"cuotas-ia@local","name":"Cuotas de IA","description":"Cuota restante de Claude Desktop y Codex a partir de sus registros locales.","shell-version":["46"],"version":1}
+{"uuid":"cuotas-ia@local","name":"Cuotas de IA","description":"Cuota consumida de Claude Desktop y Codex a partir de sus registros locales.","shell-version":["46"],"version":2}

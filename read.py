@@ -9,7 +9,7 @@ def stamp(v):
     return dt.datetime.fromisoformat(v.replace('Z','+00:00')).timestamp()
 def update(j,k,t,u,r=None):
     if t>out[j].get(k,[0,0])[1] and 0<=u<=100:
-        out[j][k]=[round(100-u,1),t,r]
+        out[j][k]=[round(u,1),t,r]
 try:
     samples=json.loads((home/'.config/Claude/plan-usage-history.json').read_bytes())['samples']
     for s in reversed(samples):
