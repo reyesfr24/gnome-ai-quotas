@@ -108,8 +108,27 @@ export default class Quotas extends Extension{
         const title=label('Cuota consumida','font-weight:bold;font-size:17px;');title.x_expand=true;
         add(head,title);
         for(const n of ['5','7']){
-            const b=button(n==='5'?'5 horas':'Semanal',()=>{this.key=n;this.render()});
-            if(n===k)b.add_style_class_name('default');
+            const selected=n===k;
+            const b=new St.Button({label:n==='5'?'5 horas':'Semanal',
+                can_focus:true,track_hover:true,checked:selected});
+            // Use the menu's foreground for both states, even on custom Shell themes.
+            const restyle=()=>{
+                if(!title.mapped)return;
+                const {red,green,blue}=title.get_theme_node().get_foreground_color();
+                const rgb=[red,green,blue].join(',');
+                const active=b.hover || b.has_key_focus();
+                const alpha=(selected?0.17:0.04)+(active?0.08:0);
+                b.set_style('padding:5px 10px;border-radius:9px;font-size:13px;'+
+                    'font-weight:'+(selected?'bold':'normal')+';color:rgb('+rgb+');'+
+                    'background-color:rgba('+rgb+','+alpha+');'+
+                    'border:1px solid rgba('+rgb+','+(active?0.7:selected?0.4:0.12)+');');
+            };
+            title.connect('notify::mapped',restyle);
+            title.connect('style-changed',restyle);
+            for(const signal of ['notify::hover','key-focus-in','key-focus-out'])
+                b.connect(signal,restyle);
+            b.connect('clicked',()=>{if(!selected){this.key=n;this.render()}});
+
             add(head,b);
         }
         add(this.body,head,cards);
