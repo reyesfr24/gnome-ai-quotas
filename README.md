@@ -1,4 +1,4 @@
-![Cuotas de IA para GNOME. Vista simulada del panel con el 81 % consumido en Claude y el 46 % en Codex.](docs/portada.png)
+![Cuotas de IA para GNOME. Vista simulada del panel con el 81 % consumido en Claude y el 46 % en Codex.](docs/portada-nord.png)
 
 <p align="center">
   <img alt="GNOME Shell 46" src="https://img.shields.io/badge/GNOME_Shell-46-8566C2?style=flat-square">
